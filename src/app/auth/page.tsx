@@ -35,6 +35,10 @@ export default function AuthPage() {
       setError('Account created. Check your email to confirm your account, then log in.');
       return;
     }
+    // Send the one-time welcome email. Email delivery must never block signup.
+    void supabase.functions.invoke('send-welcome-email').then(({ error }) => {
+      if (error) console.error('Welcome email could not be sent:', error.message);
+    });
     window.location.href = '/onboarding';
   };
 

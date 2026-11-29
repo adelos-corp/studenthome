@@ -11,8 +11,15 @@ export async function GET(request: Request) {
   const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
   if (exchangeError) return NextResponse.redirect(new URL('/login?error=oauth', url.origin));
 
+  const { data: sessionData } = await supabase.auth.getSession();
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError || !userData.user) return NextResponse.redirect(new URL('/login?error=oauth', url.origin));
+
+  // Welcome email is deduplicated server-side and only sent for a new account.
+  if (sessionData.session) {
+    const { error: welcomeError } = await supabase.functions.invoke('send-welcome-email');
+    if (welcomeError) console.error('Welcome email could not be sent:', welcomeError.message);
+  }
 
   const { data: profile } = await supabase
     .from('profiles')
